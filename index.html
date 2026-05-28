@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nilai TKA – SMPIT Al Firdaus Purwodadi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            serif: ['DM Serif Display', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-slide-up { animation: slideUp .45s cubic-bezier(.22,1,.36,1) both; }
+    .spinner { animation: spin .7s linear infinite; }
+  </style>
+</head>
+<body class="bg-blue-50 min-h-screen flex flex-col font-sans text-gray-700">
+
+  <!-- CANVAS CONFETTI -->
+  <canvas id="confettiCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
+
+  <!-- HEADER -->
+  <header class="bg-gradient-to-r from-blue-900 to-blue-700 text-white text-center py-5 px-4 shadow-lg">
+    <h1 class="font-serif text-xl md:text-2xl leading-tight">SMPIT Al Firdaus Purwodadi</h1>
+    <p class="text-blue-200 text-sm mt-1">Sistem Informasi Nilai TKA Siswa</p>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex items-center justify-center px-4 py-10">
+
+    <!-- FORM CARD -->
+    <div id="loginCard" class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-slide-up">
+
+      <!-- Card Header -->
+      <div class="bg-gradient-to-br from-blue-800 to-blue-600 text-white text-center px-7 py-7">
+        <div class="text-4xl mb-3"></div>
+        <h2 class="font-serif text-xl mb-1">Cek Nilai TKA</h2>
+        <p class="text-blue-100 text-sm">Masukkan NISN dan jawab soal verifikasi</p>
+      </div>
+
+      <!-- Card Body -->
+      <div class="px-7 py-7">
+
+        <!-- Alert Error -->
+        <div id="alertError" class="hidden items-center gap-2 bg-red-50 border border-red-300 text-red-600 text-sm font-medium rounded-xl px-4 py-3 mb-5">
+          <span></span><span id="errorMsg">Terjadi kesalahan.</span>
+        </div>
+
+        <!-- NISN -->
+        <div class="mb-5">
+          <label class="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-2">NISN</label>
+          <input id="nisnInput" type="text" maxlength="10" placeholder="Contoh: 0012345678"
+            oninput="this.value=this.value.replace(/\D/g,'')"
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-blue-500 focus:bg-white transition" />
+        </div>
+
+        <!-- CAPTCHA -->
+        <div class="mb-6">
+          <label class="block text-xs font-bold text-blue-900 uppercase tracking-wide mb-2">Verifikasi</label>
+          <div class="flex items-center gap-3 bg-blue-50 border-2 border-dashed border-blue-300 rounded-xl px-4 py-3 mb-3">
+            <span id="captchaQuestion" class="flex-1 text-xl font-bold text-blue-800 tracking-wide">?</span>
+            <button onclick="generateCaptcha()" title="Ganti soal"
+              class="text-blue-500 hover:text-blue-700 text-lg transition hover:rotate-180 duration-300">🔄</button>
+          </div>
+          <div id="captchaChoices" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Loader -->
+        <div id="loader" class="hidden justify-center mb-3">
+          <div class="spinner w-6 h-6 border-4 border-blue-100 border-t-blue-600 rounded-full"></div>
+        </div>
+
+        <!-- Submit Button -->
+        <button id="submitBtn" onclick="handleSubmit()"
+          class="w-full py-3.5 bg-gradient-to-r from-blue-700 to-blue-500 text-white font-bold rounded-xl shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm tracking-wide">
+          Lihat Nilai Saya
+        </button>
+
+      </div>
+    </div>
+
+    <!-- RESULT CARD -->
+    <div id="resultCard" class="hidden bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-slide-up">
+
+      <!-- Result Header -->
+      <div class="bg-gradient-to-br from-blue-900 to-blue-700 text-white text-center px-7 py-8">
+        <h2 id="resultName" class="font-serif text-2xl mb-1">—</h2>
+        <p id="resultNISN" class="text-blue-200 text-sm tracking-widest">NISN: —</p>
+      </div>
+
+      <!-- Scores -->
+      <div class="px-7 py-6">
+        <div class="grid grid-cols-2 gap-4 mb-5">
+
+          <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 text-center hover:-translate-y-1 transition-transform">
+            <p class="text-xs font-bold text-blue-600 uppercase tracking-widest mb-2">Matematika</p>
+            <p id="scoreMTK" class="font-serif text-5xl text-blue-900">—</p>
+          </div>
+
+          <div class="bg-blue-50 border border-blue-100 rounded-2xl p-5 text-center hover:-translate-y-1 transition-transform">
+            <p class="text-xs font-bold text-blue-600 uppercase tracking-widest mb-2">Bhs. Indonesia</p>
+            <p id="scoreBIN" class="font-serif text-5xl text-blue-900">—</p>
+          </div>
+
+        </div>
+
+        <!-- Rata-rata -->
+        <div class="flex justify-between items-center border-t border-gray-100 pt-4 pb-1">
+          <span class="text-sm text-gray-500 font-medium">Rata-rata Nilai</span>
+          <span id="infoRata" class="text-sm font-bold text-blue-900">—</span>
+        </div>
+
+        <!-- Buttons -->
+        <button onclick="goBack()"
+          class="w-full mt-5 py-3.5 bg-gradient-to-r from-blue-700 to-blue-500 text-white font-bold rounded-xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all text-sm tracking-wide">
+          Cek NISN Lain
+        </button>
+        <button onclick="goBack()"
+          class="w-full mt-2 py-3 bg-gray-100 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:bg-gray-200 transition text-sm">
+          ← Kembali
+        </button>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-gray-400 py-4">
+    &copy; 2025 SMPIT Al Firdaus Purwodadi &nbsp;·&nbsp; Sistem Informasi Nilai TKA
+  </footer>
+
+<script>
+  /* ── DATA SISWA ── */
+  const dataSiswa = [
+  { "nisn": "0109180686", "nama": "Kurniawan Adi Prabowo",                    "mtk": 60.00, "bin": 86.67 },
+  { "nisn": "0103408194", "nama": "Andrean Dego",                             "mtk": 43.33, "bin": 73.33 },
+  { "nisn": "0108056701", "nama": "Athaya Naufal Zaki",                       "mtk": 66.67, "bin": 96.67 },
+  { "nisn": "0104330906", "nama": "Rizky Mumtaz Tajma",                       "mtk": 50.00, "bin": 80.00 },
+  { "nisn": "0103334199", "nama": "Wildan Faiq Arenda",                       "mtk": 46.67, "bin": 73.33 },
+  { "nisn": "0116882721", "nama": "Azam Fahmi Ibrahim",                       "mtk": 43.33, "bin": 53.33 },
+  { "nisn": "0103918125", "nama": "Sultan Arjuna Putra",                      "mtk": 46.67, "bin": 60.00 },
+  { "nisn": "3113712256", "nama": "Dellon Wisnu Afridal Razaq",               "mtk": 36.67, "bin": 66.67 },
+  { "nisn": "0103489843", "nama": "Muhammad Habib Iqbal Mustofa",             "mtk": 30.00, "bin": 73.33 },
+  { "nisn": "0104992646", "nama": "Ahmad Hijir Ismail",                       "mtk": 36.67, "bin": 56.67 },
+  { "nisn": "0119100321", "nama": "Fathan Alfarizzy Putra Prabowo",           "mtk": 30.00, "bin": 56.67 },
+  { "nisn": "3119062366", "nama": "Ega Khrisna Murti",                        "mtk": 30.00, "bin": 83.33 },
+  { "nisn": "0114317132", "nama": "Mario Dwi Saputra",                        "mtk": 40.00, "bin": 83.33 },
+  { "nisn": "3103861353", "nama": "Tiarta Hidayatul Nuraini",                 "mtk": 53.33, "bin": 70.00 },
+  { "nisn": "0106989220", "nama": "Prince Athar Carpathia S.",                "mtk": 23.33, "bin": 56.67 },
+  { "nisn": "0117678997", "nama": "Muhhamad Assyafikul Utomo",                "mtk": 46.67, "bin": 70.00 },
+  { "nisn": "3113981859", "nama": "Rey Gibran Alteza",                        "mtk": 40.00, "bin": 83.33 },
+  { "nisn": "0106888983", "nama": "Vriesta Laudya Anzhaela Sandyta",          "mtk": 40.00, "bin": 60.00 },
+  { "nisn": "0115770722", "nama": "Alan Cahya Nugraha",                       "mtk": 56.67, "bin": 83.33 },
+  { "nisn": "0115629297", "nama": "Sabrinna Artika Sulistiya Putri",          "mtk": 40.00, "bin": 53.33 },
+  { "nisn": "0109680026", "nama": "Michel Satria Manggala Putra Kasmanto",    "mtk": 50.00, "bin": 76.67 },
+  { "nisn": "0116026298", "nama": "Joeseb Tegar Pamungkas",                   "mtk": 60.00, "bin": 90.00 },
+  { "nisn": "0103134023", "nama": "Muhamad Syafiq Dzakwan",                   "mtk": 50.00, "bin": 76.67 },
+  { "nisn": "0118203000", "nama": "Yusuf Ianta Putra",                        "mtk": 46.67, "bin": 53.33 },
+  { "nisn": "3109153556", "nama": "Putri Harsetyoningtyas Mahanani",          "mtk": 46.67, "bin": 80.00 },
+  { "nisn": "0118874405", "nama": "Fakhira Kalila Zalfa",                     "mtk": 63.33, "bin": 80.00 },
+  { "nisn": "0117862322", "nama": "Felita Cahya Hapsari",                     "mtk": 43.33, "bin": 63.33 },
+  { "nisn": "0118758875", "nama": "Revina Dewi Angges Wari",                  "mtk": 46.67, "bin": 70.00 },
+  { "nisn": "0111135291", "nama": "Citta Anindya Putri",                      "mtk": 66.67, "bin": 80.00 },
+  { "nisn": "0111768564", "nama": "Fahm Ara Anindya Malva",                   "mtk": 56.67, "bin": 86.67 },
+  { "nisn": "0113030669", "nama": "Khairunnisa Najlawinata",                  "mtk": 33.33, "bin": 80.00 },
+  { "nisn": "3104070626", "nama": "Dewi Shafa Ariyani",                       "mtk": 40.00, "bin": 73.33 },
+  { "nisn": "0105344364", "nama": "Aulia Putri",                              "mtk": 46.67, "bin": 76.67 },
+  { "nisn": "0104307035", "nama": "Lubna Nafisah",                            "mtk": 46.67, "bin": 56.67 },
+  { "nisn": "0119081041", "nama": "Callista Aurellia",                        "mtk": 36.67, "bin": 70.00 },
+  { "nisn": "0116481891", "nama": "Dhiah Ayu Arthanthi",                      "mtk": 33.33, "bin": 56.67 },
+  { "nisn": "0119996926", "nama": "Ayu Munawaroh",                            "mtk": 30.00, "bin": 56.67 },
+  { "nisn": "0103715891", "nama": "Sabita Zada Cyrila",                       "mtk": 53.33, "bin": 83.33 },
+  { "nisn": "0106342090", "nama": "Az Zahra Nayla Hafidloh",                  "mtk": 56.67, "bin": 80.00 },
+  { "nisn": "0112587398", "nama": "Ashifa Aulia Maharani",                    "mtk": 40.00, "bin": 60.00 },
+  { "nisn": "0107183488", "nama": "Dhaneyla Clareksta Ramesti",               "mtk": 26.67, "bin": 53.33 },
+  { "nisn": "0115852322", "nama": "Josifira Aprilia Sriyono",                 "mtk": 50.00, "bin": 86.67 },
+  { "nisn": "0116935258", "nama": "Anindya Rahma Talitha Ramadhani",          "mtk": 40.00, "bin": 63.33 },
+  { "nisn": "0107857803", "nama": "Hanin Aulia Zulfa",                        "mtk": 63.33, "bin": 70.00 },
+  { "nisn": "0118492697", "nama": "Adinta Khoiriya Ayyuna",                   "mtk": 53.33, "bin": 90.00 }
+];
+
+  /* ── HELPERS ── */
+  function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  /* ── CAPTCHA ── */
+  let captchaResult = 0;
+  let captchaSelected = null;
+
+  function generateCaptcha() {
+    const a = rnd(1, 5);
+    const b = rnd(1, 5);
+    captchaResult = a + b;
+    captchaSelected = null;
+    document.getElementById('captchaQuestion').textContent = `${a} + ${b} = ?`;
+
+    const choices = new Set([captchaResult]);
+    while (choices.size < 4) {
+      const fake = captchaResult + rnd(-3, 3);
+      if (fake > 0 && fake !== captchaResult) choices.add(fake);
+    }
+
+    const container = document.getElementById('captchaChoices');
+    container.innerHTML = '';
+    [...choices].sort(() => Math.random() - .5).forEach(val => {
+      const btn = document.createElement('button');
+      btn.textContent = val;
+      btn.type = 'button';
+      btn.className = 'choice-btn py-3 rounded-xl border-2 border-gray-200 bg-white text-lg font-bold text-gray-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 transition-all';
+      btn.onclick = () => {
+        document.querySelectorAll('.choice-btn').forEach(b => {
+          b.className = 'choice-btn py-3 rounded-xl border-2 border-gray-200 bg-white text-lg font-bold text-gray-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 transition-all';
+        });
+        btn.className = 'choice-btn py-3 rounded-xl border-2 border-blue-600 bg-blue-600 text-lg font-bold text-white shadow-md transition-all';
+        captchaSelected = val;
+      };
+      container.appendChild(btn);
+    });
+  }
+
+  /* ── ALERT ── */
+  function showError(msg) {
+    const el = document.getElementById('alertError');
+    document.getElementById('errorMsg').textContent = msg;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+    setTimeout(() => { el.classList.add('hidden'); el.classList.remove('flex'); }, 4000);
+  }
+
+  /* ── SUBMIT ── */
+  function handleSubmit() {
+    const nisn = document.getElementById('nisnInput').value.trim();
+    const btn = document.getElementById('submitBtn');
+    const loader = document.getElementById('loader');
+
+    if (!nisn) { showError('NISN tidak boleh kosong.'); return; }
+    if (nisn.length < 10) { showError('NISN harus 10 digit angka.'); return; }
+    if (captchaSelected === null) { showError('Pilih jawaban verifikasi terlebih dahulu.'); return; }
+    if (captchaSelected !== captchaResult) { showError('Jawaban verifikasi salah. Coba lagi.'); generateCaptcha(); return; }
+
+    btn.disabled = true;
+    loader.classList.remove('hidden');
+    loader.classList.add('flex');
+
+    setTimeout(() => {
+      loader.classList.add('hidden');
+      loader.classList.remove('flex');
+      btn.disabled = false;
+
+      const siswa = dataSiswa.find(s => s.nisn === nisn);
+      if (!siswa) {
+        showError('NISN tidak ditemukan. Pastikan NISN yang Anda masukkan benar.');
+        generateCaptcha();
+        return;
+      }
+      tampilkanHasil(siswa);
+    }, 800);
+  }
+
+  /* ── TAMPIL HASIL ── */
+  function tampilkanHasil(s) {
+    document.getElementById('resultName').textContent = s.nama;
+    document.getElementById('resultNISN').textContent = 'NISN: ' + s.nisn;
+    document.getElementById('scoreMTK').textContent = s.mtk;
+    document.getElementById('scoreBIN').textContent = s.bin;
+
+    document.getElementById('infoRata').textContent = ((s.mtk + s.bin) / 2).toFixed(1);
+
+    document.getElementById('loginCard').classList.add('hidden');
+    document.getElementById('resultCard').classList.remove('hidden');
+    launchConfetti();
+  }
+
+  /* ── KEMBALI ── */
+  function goBack() {
+    document.getElementById('resultCard').classList.add('hidden');
+    document.getElementById('loginCard').classList.remove('hidden');
+    document.getElementById('nisnInput').value = '';
+    generateCaptcha();
+  }
+
+  /* ── CONFETTI ── */
+  function launchConfetti() {
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    canvas.classList.remove('hidden');
+
+    const colors = ['#1d4ed8','#60a5fa','#93c5fd','#fbbf24','#34d399','#f472b6','#ffffff'];
+    const pieces = Array.from({ length: 130 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height,
+      r: rnd(5, 11),
+      speed: Math.random() * 3 + 1.5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - .5) * .12,
+      shape: Math.random() > .5 ? 'rect' : 'circle'
+    }));
+
+    let frame = 0;
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = .92;
+        ctx.fillStyle = p.color;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        if (p.shape === 'rect') ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        else { ctx.beginPath(); ctx.arc(0, 0, p.r / 2, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+        p.y += p.speed;
+        p.x += Math.sin(p.angle) * 1.2;
+        p.angle += p.spin;
+        if (p.y > canvas.height) { p.y = -12; p.x = Math.random() * canvas.width; }
+      });
+      frame++;
+      if (frame < 210) requestAnimationFrame(draw);
+      else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.classList.add('hidden'); }
+    }
+    draw();
+  }
+
+  /* ── ENTER KEY ── */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !document.getElementById('loginCard').classList.contains('hidden')) handleSubmit();
+  });
+
+  // Init
+  generateCaptcha();
+</script>
+</body>
+</html>
